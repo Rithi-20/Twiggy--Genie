@@ -167,6 +167,17 @@ function renderMarkdownBlocks(content) {
 }
 
 export default function ChatMessage({ message }) {
+  if (message.role === "status") {
+    return (
+      <div className="msg-row msg-status">
+        <div className="status-pill-msg">
+          <span className="status-live-dot" />
+          <span>{message.content}</span>
+        </div>
+      </div>
+    );
+  }
+
   const isUser = message.role === "user";
   return (
     <div className={`msg-row ${isUser ? "msg-user" : "msg-genie"}`}>

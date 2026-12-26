@@ -393,6 +393,32 @@ body {
   justify-content: flex-start;
 }
 
+.msg-status {
+  justify-content: center;
+}
+
+.status-pill-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  border: 1px solid #bbf7d0;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.status-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0;
+  animation: pulse 1.4s infinite ease-in-out;
+}
+
 .msg-bubble {
   max-width: 88%;
   padding: 11px 14px;

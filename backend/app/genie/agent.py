@@ -10,6 +10,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
 from app.config import settings
+from app.database import SessionLocal
 from app.genie.confirmation import ConfirmationGateStore, confirmation_gate
 from app.genie.events import format_sse
 from app.genie.llm_factory import (
@@ -26,6 +27,8 @@ from app.genie.mcp_client import (
 )
 from app.genie.prompts import GENIE_SYSTEM_PROMPT
 from app.genie.state import GenieState
+from app.models.user import User
+from app.services import order_service
 
 logger = logging.getLogger("twiggy.genie")
 _checkpointer = MemorySaver()
@@ -165,9 +168,17 @@ class GenieAgentRunner:
         mcp_tools_schema: list[dict[str, Any]],
         mcp_session: Any,
         turn_number: int,
+        preference_summary: str = "",
         event_sink: list[tuple[str, dict[str, Any]]] | None = None,
         event_queue: asyncio.Queue | None = None,
     ):
+        system_prompt = GENIE_SYSTEM_PROMPT
+        if preference_summary:
+            system_prompt += (
+                f"\n\nVerified past-order memory for this user (G2 — suggest 'your usual' when helpful, "
+                f"and still verify safety/availability via MCP tools before ordering): {preference_summary}"
+            )
+
         async def emit(event_type: str, data: dict[str, Any]) -> None:
             if event_sink is not None:
                 event_sink.append((event_type, data))
@@ -180,7 +191,7 @@ class GenieAgentRunner:
                 history = history[-12:]
                 while history and isinstance(history[0], ToolMessage):
                     history = history[1:]
-            messages: list[BaseMessage] = [SystemMessage(content=GENIE_SYSTEM_PROMPT), *history]
+            messages: list[BaseMessage] = [SystemMessage(content=system_prompt), *history]
             await emit("status", {"message": "Finding the best options for you..."})
             llm_resp = await self.llm.invoke(messages, tools=mcp_tools_schema)
             new_usage = _merge_usage(state.get("token_usage") or {}, llm_resp.usage)
@@ -344,12 +355,26 @@ class GenieAgentRunner:
         events: list[tuple[str, dict[str, Any]]] = []
         adapter = mcp_adapter or TwiggyMCPClientAdapter(bearer_token=bearer_token, mcp_url=mcp_url)
 
+        def _load_pref_summary() -> str:
+            try:
+                with SessionLocal() as db:
+                    user = db.get(User, user_id)
+                    if user is None:
+                        return ""
+                    prefs = order_service.get_user_order_preferences(db, user)
+                    return prefs["summary"] if prefs else ""
+            except Exception:
+                return ""
+
+        pref_summary = await asyncio.to_thread(_load_pref_summary)
+
         async with adapter.session() as mcp_session:
             tools_schema = await adapter.list_tools(mcp_session)
             compiled = self._compile_graph(
                 mcp_tools_schema=tools_schema,
                 mcp_session=mcp_session,
                 turn_number=turn_number,
+                preference_summary=pref_summary,
                 event_sink=events,
                 event_queue=event_queue,
             )

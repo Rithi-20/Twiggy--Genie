@@ -5,6 +5,7 @@ import ChatPanel from "./components/ChatPanel.jsx";
 import OrderStatus from "./components/OrderStatus.jsx";
 import ToolTrace from "./components/ToolTrace.jsx";
 import { useGenieStream } from "./hooks/useGenieStream.js";
+import { useOrderStream } from "./hooks/useOrderStream.js";
 import { api } from "./services/api.js";
 
 const TOKEN_STORAGE_KEY = "twiggy_genie_token";
@@ -139,6 +140,36 @@ export default function App() {
       setLatestOrder(o);
       setSideTab("tracking");
     },
+  });
+
+  // G3: Push live order stage transitions over SSE directly into Tracking + Chat.
+  const handleLiveOrderUpdate = useCallback((orderData, isNewTransition) => {
+    setLatestOrder(orderData);
+    if (!isNewTransition) return;
+    const shortId = String(orderData.id || "").slice(0, 8);
+    const etaText =
+      orderData.estimated_remaining_minutes > 0 && !["DELIVERED", "CANCELLED"].includes(orderData.status)
+        ? ` · ~${orderData.estimated_remaining_minutes} min remaining`
+        : "";
+    const msgId = `ord-${orderData.id}-${orderData.status}`;
+    setMessages((prev) =>
+      prev.some((m) => m.id === msgId)
+        ? prev
+        : [
+            ...prev,
+            {
+              id: msgId,
+              role: "status",
+              content: `Order #${shortId} · ${orderData.status.replaceAll("_", " ")} — ${orderData.status_description}${etaText}`,
+            },
+          ]
+    );
+  }, []);
+
+  useOrderStream({
+    token,
+    order: latestOrder,
+    onOrderUpdate: handleLiveOrderUpdate,
   });
 
   const handleAuthenticated = (newToken, newUser, options = {}) => {

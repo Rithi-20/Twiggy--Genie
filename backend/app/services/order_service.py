@@ -379,6 +379,69 @@ def _serialize_order(order: Order, restaurant_name: str) -> OrderResponse:
     )
 
 
+def get_user_order_preferences(db: Session, user: User) -> dict[str, Any] | None:
+    """Summarize the authenticated user's past non-cancelled orders for Genie preference memory (G2).
+
+    Returns None for users with no order history so new-user prompts stay compact.
+    Never leaks another user's orders.
+    """
+    orders = (
+        db.query(Order)
+        .options(selectinload(Order.restaurant))
+        .filter(Order.user_id == user.id, Order.status != "CANCELLED")
+        .order_by(Order.created_at.desc())
+        .limit(20)
+        .all()
+    )
+    if not orders:
+        return None
+
+    rest_counts: dict[str, dict[str, Any]] = {}
+    dish_counts: dict[str, dict[str, Any]] = {}
+    for order in orders:
+        rest_name = order.restaurant.name if order.restaurant else order.restaurant_id
+        r_entry = rest_counts.setdefault(
+            order.restaurant_id,
+            {"restaurant_id": order.restaurant_id, "restaurant_name": rest_name, "count": 0},
+        )
+        r_entry["count"] += 1
+
+        for item in order.items_snapshot or []:
+            did = str(item.get("dish_id") or "")
+            if not did:
+                continue
+            qty = max(1, int(item.get("quantity") or 1))
+            d_entry = dish_counts.setdefault(
+                did,
+                {
+                    "dish_id": did,
+                    "name": item.get("name", did),
+                    "restaurant_id": order.restaurant_id,
+                    "restaurant_name": rest_name,
+                    "count": 0,
+                    "unit_price": int(item.get("unit_price") or 0),
+                },
+            )
+            d_entry["count"] += qty
+
+    top_rest = max(rest_counts.values(), key=lambda x: x["count"]) if rest_counts else None
+    usual_dishes = sorted(dish_counts.values(), key=lambda x: -x["count"])[:3]
+
+    parts = [f"{len(orders)} past order(s)."]
+    if top_rest:
+        parts.append(f"Favorite restaurant: {top_rest['restaurant_name']} ({top_rest['restaurant_id']}, {top_rest['count']}x).")
+    if usual_dishes:
+        dish_list = ", ".join(f"{d['name']} [{d['dish_id']}] ({d['count']}x)" for d in usual_dishes)
+        parts.append(f"Usual dishes: {dish_list}.")
+
+    return {
+        "total_orders": len(orders),
+        "top_restaurant": top_rest,
+        "usual_dishes": usual_dishes,
+        "summary": " ".join(parts),
+    }
+
+
 def list_orders(db: Session, user: User) -> list[OrderListItemResponse]:
     orders = (
         db.query(Order)

@@ -116,8 +116,8 @@ python backend/scripts/evaluate_genie.py --base-url http://localhost:8000 --limi
 
 | Requirement | Status |
 |---|---|
-| M1 Auth & Profile · M2 Commerce API · M3 MCP Server · M4 Genie Agent · M5 Guardrails · M6 Evals · G1 Tool Trace | Done |
-| G3 Live Order Tracking | Partial (SSE `order_update` + refresh) |
-| G2 Preference Memory · Bonus | Not implemented |
+| M1 Auth & Profile · M2 Commerce API · M3 MCP Server · M4 Genie Agent · M5 Guardrails · M6 Evals | Done |
+| G1 Streaming + Tool Trace · G2 Preference Memory · G3 Live Order Tracking (SSE in chat) | Done |
+| Bonus (Voice, Hinglish, Group Orders, Weather) | Not implemented |
 
 Detailed setup, env variables & walkthrough notes: **[backend/README.md](backend/README.md)** · Dataset reference: **[dataset/README.md](dataset/README.md)**
