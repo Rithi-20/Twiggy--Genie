@@ -177,6 +177,39 @@ export default function AuthForm({ onAuthenticated }) {
             {loading ? "Please wait..." : mode === "login" ? "Login" : "Create Account"}
           </button>
         </form>
+
+        <p className="auth-switch muted small">
+          {mode === "login" ? (
+            <>
+              New user?{" "}
+              <button
+                type="button"
+                className="btn-link"
+                onClick={() => {
+                  setMode("signup");
+                  setError("");
+                  setSuccess("");
+                }}
+              >
+                Sign up
+              </button>
+            </>
+          ) : (
+            <>
+              Already have an account?{" "}
+              <button
+                type="button"
+                className="btn-link"
+                onClick={() => {
+                  setMode("login");
+                  setError("");
+                }}
+              >
+                Login
+              </button>
+            </>
+          )}
+        </p>
       </div>
     </div>
   );
