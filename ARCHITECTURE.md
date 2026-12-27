@@ -7,23 +7,32 @@
 *Live API:* `https://twiggy-genie-92jb.onrender.com/docs`
 
 ```mermaid
+---
+config:
+  flowchart:
+    htmlLabels: true
+    padding: 20
+    wrappingWidth: 400
+    nodeSpacing: 32
+    rankSpacing: 44
+---
 flowchart TD
-    User["User / Web App / Friend Link"] --> API["Twiggy REST API<br/>(FastAPI on Render)"]
+    User["User / Web App<br/>or Friend Link"] --> API["Twiggy REST API<br/>FastAPI on Render"]
 
-    API --> Login["Login & Profile<br/>/api/auth · /api/eval/token"]
+    API --> Login["Login & Profile<br/>/api/auth<br/>/api/eval/token"]
     API --> Food["Search & Menu<br/>/api/restaurants"]
     API --> Cart["Cart<br/>/api/cart"]
-    API --> Orders["Orders & Past History<br/>/api/orders · /preferences"]
-    API --> Group["Group Orders<br/>/api/groups (Shared Link)"]
+    API --> Orders["Orders & History<br/>/api/orders<br/>/preferences"]
+    API --> Group["Group Orders<br/>/api/groups<br/>Shared Link"]
 
-    Food --> Rules["Safety & Business Rules<br/>Diet · Jain · Allergens<br/>Closed Check · >₹2,000 Check<br/>Delivery Time (ETA)"]
+    Food --> Rules["Safety Rules<br/>Diet & Jain<br/>Allergens<br/>Closed Check<br/>₹2,000 Check<br/>ETA Formula"]
     Cart --> Rules
     Orders --> Rules
     Group --> Rules
 
-    Orders --> Tracker["Live Order Tracker<br/>PLACED → DELIVERED<br/>/api/orders/{id}/stream"]
-    Rules --> DB[("Supabase Database<br/>120 Restaurants<br/>3,000 Dishes")]
-    Data["Competition Dataset<br/>(JSON files)"] -->|"Seed Script"| DB
+    Orders --> Tracker["Live Tracking<br/>PLACED to DELIVERED<br/>/orders/{id}/stream"]
+    Rules --> DB[("Supabase DB<br/>120 Restaurants<br/>3,000 Dishes")]
+    Data["Seed Dataset<br/>JSON & CSV"] -->|"Seed Script"| DB
 ```
 
 ---
@@ -33,10 +42,19 @@ flowchart TD
 *Live URL:* `https://twiggy-genie-92jb.onrender.com/mcp`
 
 ```mermaid
+---
+config:
+  flowchart:
+    htmlLabels: true
+    padding: 20
+    wrappingWidth: 400
+    nodeSpacing: 28
+    rankSpacing: 44
+---
 flowchart TD
-    AI["Claude Desktop · Cursor<br/>MCP Inspector · Genie Agent"] -->|"Bearer Token"| MCP["Twiggy MCP Server<br/>(/mcp over HTTP)"]
+    AI["Claude Desktop<br/>Cursor / Inspector<br/>Genie Agent"] -->|"Bearer Token"| MCP["Twiggy MCP Server<br/>/mcp over HTTP"]
 
-    MCP --> Check["Verify User Token<br/>(Keep Each User Separate)"]
+    MCP --> Check["Verify Token<br/>User Isolation"]
 
     Check --> Search["search_restaurants"]
     Check --> Menu["get_menu"]
@@ -47,9 +65,9 @@ flowchart TD
     Check --> Track["track_order"]
     Check --> Cancel["cancel_order"]
 
-    Search & Menu & Add & View --> Backend["Phase 1 Backend Rules<br/>(Same Safety Checks)"]
+    Search & Menu & Add & View --> Backend["Phase 1 Backend<br/>Same Safety Rules"]
     Preview & Place & Track & Cancel --> Backend
-    Backend --> DB[("Supabase Database")]
+    Backend --> DB[("Supabase DB")]
 ```
 
 ---
@@ -59,25 +77,34 @@ flowchart TD
 *Live Web App:* `https://twiggy-genie-indol-eight-56.vercel.app`
 
 ```mermaid
+---
+config:
+  flowchart:
+    htmlLabels: true
+    padding: 20
+    wrappingWidth: 400
+    nodeSpacing: 32
+    rankSpacing: 44
+---
 flowchart TD
-    U["User<br/>(Type or Voice · English / Hinglish)"] --> UI["React Web App<br/>(Vercel)"]
+    U["User<br/>Type or Voice<br/>English / Hinglish"] --> UI["React Web App<br/>Vercel"]
 
-    UI --> Tabs["Cart · Tracking · Tools · Group"]
-    UI --> Friend["Friend Joins via Link<br/>/?group=CODE"]
+    UI --> Tabs["4 Side Tabs<br/>Cart / Tracking<br/>Tools / Group"]
+    UI --> Friend["Friend Link<br/>/?group=CODE"]
     UI --> ChatAPI["Chat API<br/>/api/genie/chat"]
 
-    Weather["Free Weather & Time<br/>(Open-Meteo + IST)"] --> ChatAPI
-    History["Past Orders Memory<br/>(From Database)"] --> ChatAPI
+    Weather["Weather & Time<br/>Open-Meteo + IST"] --> ChatAPI
+    History["Past Orders<br/>Memory from DB"] --> ChatAPI
 
-    ChatAPI --> Agent["Genie AI Agent<br/>(LangGraph)"]
-    Agent <--> LLM["AI Model<br/>(Groq / Gemini / HF)"]
-    Agent --> Confirm["Confirmation Check<br/>(Wait for 'Yes' or 'Haan')"]
-    Confirm --> MCP["Phase 2 MCP Server<br/>(8 Food Tools)"]
+    ChatAPI --> Agent["Genie AI Agent<br/>LangGraph"]
+    Agent <--> LLM["Groq LLM<br/>openai/gpt-oss-120b"]
+    Agent --> Confirm["Confirm Gate<br/>Wait for Yes<br/>or Haan"]
+    Confirm --> MCP["Phase 2 MCP<br/>8 Food Tools"]
 
     MCP -->|"Results"| Agent
-    Agent -->|"Live Updates + Reply<br/>(Text + Voice Back)"| UI
-    UI -->|"Live Order Pills"| Tracker["Order Status Stream<br/>(SSE)"]
+    Agent -->|"Reply + Voice"| UI
+    UI -->|"Live Pills"| Tracker["Order Stream<br/>SSE Updates"]
     Tracker --> UI
 
-    Eval["Evaluation Script<br/>25 / 25 Intents Passed"] --> ChatAPI
+    Eval["Eval Script<br/>25 / 25 Passed"] --> ChatAPI
 ```
