@@ -408,13 +408,7 @@ function MainApp() {
           <div>
             <strong>Twiggy Genie</strong>
             <div className="muted small">
-              {user.city} ·{" "}
-              {user.dietary_preference === "nonveg"
-                ? "Non-veg"
-                : user.dietary_preference
-                ? user.dietary_preference.charAt(0).toUpperCase() + user.dietary_preference.slice(1)
-                : ""}
-              {user.allergens?.length ? ` · No ${user.allergens.join(", ")}` : ""}
+              {user.name || user.email}
             </div>
           </div>
         </div>
