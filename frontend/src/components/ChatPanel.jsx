@@ -163,7 +163,10 @@ export default function ChatPanel({
       </div>
 
       <div className="messages-scroll">
-        {messages.length === 0 ? (
+        {messages.map((msg, idx) => (
+          <ChatMessage key={msg.id || idx} message={msg} onSpeak={onSpeakMessage} />
+        ))}
+        {!messages.some((m) => m.role === "user" || m.role === "assistant") && (
           <div className="empty-chat">
             <h3>What are you craving today?</h3>
             <p className="muted">
@@ -177,10 +180,6 @@ export default function ChatPanel({
               ))}
             </div>
           </div>
-        ) : (
-          messages.map((msg, idx) => (
-            <ChatMessage key={msg.id || idx} message={msg} onSpeak={onSpeakMessage} />
-          ))
         )}
         {isStreaming && (
           <div className="thinking-row">

@@ -322,6 +322,17 @@ body {
   flex-shrink: 0;
 }
 
+.side-tabs.side-tabs-4 {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.side-tabs.side-tabs-4 .side-tab {
+  font-size: 0.8rem;
+  padding: 8px 4px;
+  gap: 4px;
+}
+
 .side-tab {
   border: none;
   background: transparent;
