@@ -109,23 +109,29 @@ async def stream_order_status(
 
     async def event_stream() -> AsyncIterator[str]:
         last_status: str | None = None
-        # Cap total stream iterations (~1 hour at 3s poll) so connections never leak.
-        for _ in range(1200):
-            if await request.is_disconnected():
-                break
-            order_data, err_data = await asyncio.to_thread(_fetch_order)
-            if err_data is not None:
-                yield f"event: error\ndata: {json.dumps(err_data)}\n\n"
-                return
-            assert order_data is not None
-            current_status = order_data["status"]
-            if current_status != last_status:
-                last_status = current_status
-                yield f"event: order_status\ndata: {json.dumps(order_data, default=str)}\n\n"
-            if current_status in ("DELIVERED", "CANCELLED"):
-                yield f"event: done\ndata: {json.dumps({'order_id': order_id, 'status': current_status})}\n\n"
-                return
-            await asyncio.sleep(3)
+        try:
+            # Cap total stream iterations (~1 hour at 3s poll) so connections never leak.
+            for tick in range(1200):
+                if await request.is_disconnected():
+                    break
+                order_data, err_data = await asyncio.to_thread(_fetch_order)
+                if err_data is not None:
+                    yield f"event: error\ndata: {json.dumps(err_data)}\n\n"
+                    return
+                assert order_data is not None
+                current_status = order_data["status"]
+                if current_status != last_status:
+                    last_status = current_status
+                    yield f"event: order_status\ndata: {json.dumps(order_data, default=str)}\n\n"
+                elif tick % 5 == 0:
+                    # Periodic SSE comment keeps proxies/dev servers from closing idle chunks.
+                    yield ": keep-alive\n\n"
+                if current_status in ("DELIVERED", "CANCELLED"):
+                    yield f"event: done\ndata: {json.dumps({'order_id': order_id, 'status': current_status})}\n\n"
+                    return
+                await asyncio.sleep(3)
+        except asyncio.CancelledError:
+            return
 
     return StreamingResponse(
         event_stream(),

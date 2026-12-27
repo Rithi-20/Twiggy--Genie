@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from app.dependencies import bearer_scheme, get_current_user
 from app.exceptions import UnauthorizedError
 from app.genie.agent import genie_runner
+from app.genie.context_service import get_ambient_context
 from app.genie.events import format_sse
 from app.genie.llm_factory import get_llm_status_summary
 from app.models.user import User
@@ -37,6 +38,12 @@ class GenieChatRequest(BaseModel):
 def genie_status() -> dict:
     """Return non-secret Genie LLM provider configuration status."""
     return {"status": "ok", "llm": get_llm_status_summary()}
+
+
+@router.get("/context")
+def genie_context(current_user: User = Depends(get_current_user)) -> dict:
+    """Return free IST time-of-day and Open-Meteo weather context for the user's city."""
+    return get_ambient_context(current_user.city)
 
 
 @router.post("/chat")

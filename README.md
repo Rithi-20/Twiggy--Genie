@@ -23,7 +23,7 @@ India AI Open · Round 2 — AI Engineer (Build)
 
 - **Commerce Backend (`backend/app/`)** — FastAPI, Supabase PostgreSQL, SQLAlchemy 2.x, Argon2id + JWT auth, Haversine ETA, deterministic diet/allergen/Jain/closed-restaurant guardrails, SHA-256 confirmation binding, > ₹2,000 re-confirmation, and dynamic ETA-proportional order simulation.
 - **Remote MCP Server (`backend/app/mcp/`)** — Official Python MCP SDK (`mcp>=2.0`), Streamable HTTP at `/mcp`, per-user Bearer JWT auth, exposing 8 typed tools over the commerce services.
-- **Genie Web App (`backend/app/genie/`, `frontend/`)** — LangGraph agent, configurable LLM (`groq` \| `gemini` \| `huggingface`), per-turn MCP client, deterministic Confirmation Gate, live SSE streaming, React + Vite UI with Markdown tables, tabbed **Cart / Tracking / Tools**, and per-user persisted history.
+- **Genie Web App (`backend/app/genie/`, `frontend/`)** — LangGraph agent, configurable LLM (`groq` \| `gemini` \| `huggingface`), per-turn MCP client, deterministic Confirmation Gate, live SSE chat & order tracking, past-order preference memory, React + Vite UI with Markdown tables, **Voice (English/Hinglish)**, **live IST time & weather suggestions**, **shareable Group Orders**, tabbed **Cart / Tracking / Tools / Group**, and per-user persisted history.
 
 See **[ARCHITECTURE.md](ARCHITECTURE.md)** for system, agent, confirmation, ER, and lifecycle diagrams.
 
@@ -116,8 +116,8 @@ python backend/scripts/evaluate_genie.py --base-url http://localhost:8000 --limi
 
 | Requirement | Status |
 |---|---|
-| M1 Auth & Profile · M2 Commerce API · M3 MCP Server · M4 Genie Agent · M5 Guardrails · M6 Evals | Done |
-| G1 Streaming + Tool Trace · G2 Preference Memory · G3 Live Order Tracking (SSE in chat) | Done |
-| Bonus (Voice, Hinglish, Group Orders, Weather) | Not implemented |
+| **M1–M6** (Auth, Commerce API, Remote MCP, Genie Agent, Code Guardrails, 25/25 Evals) | Done |
+| **G1** Streaming + Tool Trace · **G2** Past-Order Memory · **G3** Live Order Tracking (SSE in chat) | Done |
+| **Bonus:** Voice Ordering · Hinglish · Group Orders (shared link) · Time-of-Day & Weather (\$0) | Done |
 
 Detailed setup, env variables & walkthrough notes: **[backend/README.md](backend/README.md)** · Dataset reference: **[dataset/README.md](dataset/README.md)**

@@ -166,7 +166,7 @@ function renderMarkdownBlocks(content) {
   return blocks;
 }
 
-export default function ChatMessage({ message }) {
+export default function ChatMessage({ message, onSpeak }) {
   if (message.role === "status") {
     return (
       <div className="msg-row msg-status">
@@ -182,7 +182,20 @@ export default function ChatMessage({ message }) {
   return (
     <div className={`msg-row ${isUser ? "msg-user" : "msg-genie"}`}>
       <div className={`msg-bubble ${isUser ? "bubble-user" : "bubble-genie"}`}>
-        <div className="msg-author">{isUser ? "You" : "Twiggy Genie"}</div>
+        <div className="msg-author-row">
+          <span className="msg-author">{isUser ? "You" : "Twiggy Genie"}</span>
+          {!isUser && onSpeak && (
+            <button
+              type="button"
+              className="btn-speak-msg"
+              onClick={() => onSpeak(message.content)}
+              title="Read aloud"
+              aria-label="Read message aloud"
+            >
+              🔊
+            </button>
+          )}
+        </div>
         <div className="msg-content">
           {isUser ? message.content : renderMarkdownBlocks(message.content)}
         </div>

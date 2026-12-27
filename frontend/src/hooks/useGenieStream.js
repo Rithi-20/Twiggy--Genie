@@ -10,10 +10,13 @@ export function useGenieStream({ token, onCartUpdate, onOrderUpdate }) {
   const [statusMessage, setStatusMessage] = useState("");
   const [error, setError] = useState(null);
   const abortRef = useRef(null);
+  const inFlightRef = useRef(false);
 
   const sendMessage = useCallback(
     async ({ message, conversationId, onToken, onToolStart, onToolResult, onDone }) => {
-      if (!token || isStreaming) return;
+      // Synchronous ref lock prevents duplicate voice/Enter submissions before React re-renders.
+      if (!token || inFlightRef.current) return;
+      inFlightRef.current = true;
 
       setIsStreaming(true);
       setStatusMessage("Understanding your request...");
@@ -113,11 +116,12 @@ export function useGenieStream({ token, onCartUpdate, onOrderUpdate }) {
         }
         setStatusMessage("");
       } finally {
+        inFlightRef.current = false;
         setIsStreaming(false);
         abortRef.current = null;
       }
     },
-    [token, isStreaming, onCartUpdate, onOrderUpdate]
+    [token, onCartUpdate, onOrderUpdate]
   );
 
   const stopStream = useCallback(() => {

@@ -109,3 +109,23 @@ CREATE INDEX IF NOT EXISTS ix_dishes_price ON dishes (price);
 CREATE INDEX IF NOT EXISTS ix_orders_user_id ON orders (user_id);
 CREATE INDEX IF NOT EXISTS ix_order_confirmations_user_id ON order_confirmations (user_id);
 
+CREATE TABLE IF NOT EXISTS group_orders (
+    code VARCHAR(16) PRIMARY KEY,
+    host_user_id VARCHAR(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    restaurant_id VARCHAR(32) NOT NULL REFERENCES restaurants(id) ON DELETE RESTRICT,
+    status VARCHAR(24) NOT NULL DEFAULT 'OPEN',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS group_order_items (
+    id VARCHAR(36) PRIMARY KEY,
+    group_code VARCHAR(16) NOT NULL REFERENCES group_orders(code) ON DELETE CASCADE,
+    member_name VARCHAR(80) NOT NULL,
+    dish_id VARCHAR(32) NOT NULL REFERENCES dishes(id) ON DELETE CASCADE,
+    quantity INTEGER NOT NULL DEFAULT 1,
+    added_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS ix_group_orders_host_user_id ON group_orders (host_user_id);
+CREATE INDEX IF NOT EXISTS ix_group_order_items_group_code ON group_order_items (group_code);
+

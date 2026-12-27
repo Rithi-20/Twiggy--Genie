@@ -8,20 +8,24 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.config import settings
-from app.database import engine
+from app.database import engine, init_db
 from app.exceptions import CommerceError
 from app.genie.router import router as genie_router
 from app.mcp import create_mcp_app, mcp_session_manager
 from app.mcp.auth import MCPPathDispatchMiddleware
-from app.routes import auth, cart, orders, restaurants
+from app.routes import auth, cart, group_orders, orders, restaurants
 
 logger = logging.getLogger("twiggy")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    # Safely ensure newly added tables (e.g. group_orders) exist without altering existing rows.
+    try:
+        init_db()
+    except Exception:
+        logger.exception("Non-fatal init_db check failed during startup")
     # Manage the MCP Streamable HTTP session manager inside FastAPI's lifespan.
-    # Schema initialization remains explicit via scripts/init_db.py or scripts/seed.py.
     async with mcp_session_manager.run():
         yield
 
@@ -108,6 +112,7 @@ app.include_router(auth.router)
 app.include_router(restaurants.router)
 app.include_router(cart.router)
 app.include_router(orders.router)
+app.include_router(group_orders.router)
 app.include_router(genie_router)
 
 # Route exact /mcp and /mcp/ paths directly to the JWT-protected MCP Streamable HTTP app.

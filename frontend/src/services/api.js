@@ -47,6 +47,18 @@ export const api = {
   getCart: (token) => apiRequest("/api/cart", { token }),
   listOrders: (token) => apiRequest("/api/orders", { token }),
   trackOrder: (token, orderId) => apiRequest(`/api/orders/${orderId}`, { token }),
+  listRestaurants: (token, city) =>
+    apiRequest(`/api/restaurants?open_only=true&limit=30${city ? `&city=${encodeURIComponent(city)}` : ""}`, { token }),
   getGenieStatus: () => apiRequest("/api/genie/status"),
+  getGenieContext: (token) => apiRequest("/api/genie/context", { token }),
+  createGroup: (token, restaurantId) =>
+    apiRequest("/api/groups", { method: "POST", token, body: { restaurant_id: restaurantId } }),
+  getGroup: (code) => apiRequest(`/api/groups/${encodeURIComponent(code)}`),
+  addGroupItem: (code, payload) =>
+    apiRequest(`/api/groups/${encodeURIComponent(code)}/items`, { method: "POST", body: payload }),
+  removeGroupItem: (code, itemId) =>
+    apiRequest(`/api/groups/${encodeURIComponent(code)}/items/${encodeURIComponent(itemId)}`, { method: "DELETE" }),
+  checkoutGroup: (token, code) =>
+    apiRequest(`/api/groups/${encodeURIComponent(code)}/checkout`, { method: "POST", token }),
 };
 

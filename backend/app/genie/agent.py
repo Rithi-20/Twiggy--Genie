@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import re
 import time
 import uuid
 from typing import Any, AsyncIterator
@@ -12,6 +13,7 @@ from langgraph.graph import END, START, StateGraph
 from app.config import settings
 from app.database import SessionLocal
 from app.genie.confirmation import ConfirmationGateStore, confirmation_gate
+from app.genie.context_service import get_ambient_context
 from app.genie.events import format_sse
 from app.genie.llm_factory import (
     LLMProviderError,
@@ -41,6 +43,16 @@ def _merge_usage(acc: dict[str, int], new: dict[str, int]) -> dict[str, int]:
     for k, v in new.items():
         merged[k] = merged.get(k, 0) + v
     return merged
+
+
+_HINGLISH_PATTERN = re.compile(
+    r"\b(kuch|dikhao|chahiye|andar|batao|mera|mere|meri|kahan|kitna|kitne|hai|hain|haan|nahi|nahin|karo|kardo|kar do|theek|thik|bhaiya|yaar|mast|aur|mujhe|bhi|se|ke|ko|mein|kaunsa|kaunsi|wala|wali|abhi)\b",
+    re.I,
+)
+
+
+def _is_hinglish_message(text: str) -> bool:
+    return bool(_HINGLISH_PATTERN.search(text or ""))
 
 
 def _build_safe_trace_args(tool_name: str, args: dict[str, Any]) -> dict[str, Any]:
@@ -169,10 +181,13 @@ class GenieAgentRunner:
         mcp_session: Any,
         turn_number: int,
         preference_summary: str = "",
+        ambient_summary: str = "",
         event_sink: list[tuple[str, dict[str, Any]]] | None = None,
         event_queue: asyncio.Queue | None = None,
     ):
         system_prompt = GENIE_SYSTEM_PROMPT
+        if ambient_summary:
+            system_prompt += f"\n\nCurrent time & weather context: {ambient_summary}"
         if preference_summary:
             system_prompt += (
                 f"\n\nVerified past-order memory for this user (G2 — suggest 'your usual' when helpful, "
@@ -191,7 +206,14 @@ class GenieAgentRunner:
                 history = history[-12:]
                 while history and isinstance(history[0], ToolMessage):
                     history = history[1:]
-            messages: list[BaseMessage] = [SystemMessage(content=system_prompt), *history]
+            effective_prompt = system_prompt
+            if _is_hinglish_message(state.get("user_message", "")):
+                effective_prompt += (
+                    "\n\nLANGUAGE REQUIREMENT FOR THIS TURN: The user wrote in Hinglish. "
+                    "Reply in natural Hinglish (Roman Hindi + English, NOT pure English and NOT Devanagari). "
+                    "Keep dish names, restaurant names, and prices accurate, and omit internal IDs."
+                )
+            messages: list[BaseMessage] = [SystemMessage(content=effective_prompt), *history]
             await emit("status", {"message": "Finding the best options for you..."})
             llm_resp = await self.llm.invoke(messages, tools=mcp_tools_schema)
             new_usage = _merge_usage(state.get("token_usage") or {}, llm_resp.usage)
@@ -355,18 +377,22 @@ class GenieAgentRunner:
         events: list[tuple[str, dict[str, Any]]] = []
         adapter = mcp_adapter or TwiggyMCPClientAdapter(bearer_token=bearer_token, mcp_url=mcp_url)
 
-        def _load_pref_summary() -> str:
+        def _load_turn_context() -> tuple[str, str]:
+            pref = ""
+            ambient = ""
             try:
                 with SessionLocal() as db:
                     user = db.get(User, user_id)
                     if user is None:
-                        return ""
+                        return "", ""
                     prefs = order_service.get_user_order_preferences(db, user)
-                    return prefs["summary"] if prefs else ""
+                    pref = prefs["summary"] if prefs else ""
+                    ambient = get_ambient_context(user.city)["summary"]
             except Exception:
-                return ""
+                pass
+            return pref, ambient
 
-        pref_summary = await asyncio.to_thread(_load_pref_summary)
+        pref_summary, ambient_summary = await asyncio.to_thread(_load_turn_context)
 
         async with adapter.session() as mcp_session:
             tools_schema = await adapter.list_tools(mcp_session)
@@ -375,6 +401,7 @@ class GenieAgentRunner:
                 mcp_session=mcp_session,
                 turn_number=turn_number,
                 preference_summary=pref_summary,
+                ambient_summary=ambient_summary,
                 event_sink=events,
                 event_queue=event_queue,
             )

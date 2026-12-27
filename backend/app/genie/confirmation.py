@@ -5,17 +5,18 @@ from datetime import datetime, timezone
 from typing import Any
 
 # Explicit affirmative confirmation patterns for order placement (deterministic, LLM-independent).
+# Supports both English and Hinglish confirmations while keeping strict negative blocking.
 _EXPLICIT_YES_PATTERNS = (
-    re.compile(r"^\s*(yes|yep|yeah|yup|sure|ok|okay|confirm|confirmed|go ahead|proceed|place it|place order|place the order|confirm order|confirm the order|book it|do it)\s*[.!]*\s*$", re.I),
-    re.compile(r"^\s*(yes|yep|yeah|confirm|confirmed|go ahead|proceed)\b[,!.\s]+(please\s+)?(deliver|send|ship|place|confirm|proceed|book|go ahead)\b", re.I),
-    re.compile(r"\b(yes[, ]+)?(i\s+)?(explicitly\s+)?(confirm|approve)\b.*\b(order|total|amount|purchase)\b", re.I),
-    re.compile(r"\b(yes[, ]+)?(i\s+)?(explicitly\s+)?(confirm|approve)\b.*(₹|rs\.?|inr|\d{3,6})", re.I),
-    re.compile(r"\b(yes[, ]+)?(please\s+)?place\s+(the|my)\s+order\b", re.I),
+    re.compile(r"^\s*(yes|yep|yeah|yup|sure|ok|okay|confirm|confirmed|go ahead|proceed|place it|place order|place the order|confirm order|confirm the order|book it|do it|haan|ha|haa|hanji|theek hai|thik hai)\s*[.!]*\s*$", re.I),
+    re.compile(r"^\s*(yes|yep|yeah|confirm|confirmed|go ahead|proceed|haan|ha|haa|theek hai|thik hai)\b[,!.\s]+(please\s+)?(deliver|send|ship|place|confirm|proceed|book|go ahead|order|kar do|kardo|karo)\b", re.I),
+    re.compile(r"\b(yes[, ]+|haan[, ]+)?(i\s+)?(explicitly\s+)?(confirm|approve)\b.*\b(order|total|amount|purchase)\b", re.I),
+    re.compile(r"\b(yes[, ]+|haan[, ]+)?(i\s+)?(explicitly\s+)?(confirm|approve)\b.*(₹|rs\.?|inr|\d{3,6})", re.I),
+    re.compile(r"\b(yes[, ]+|haan[, ]+)?(please\s+)?(place\s+(the|my)\s+order|order\s+place\s+kar\s*do)\b", re.I),
 )
 
 # Negative or cart-change cues override affirmative words so ambiguous messages never place an order.
 _NEGATIVE_OR_CHANGE_PATTERNS = (
-    re.compile(r"\b(no|nope|don'?t|do not|cancel|wait|hold on|stop|not yet|change|remove|add|replace|instead|modify|update)\b", re.I),
+    re.compile(r"\b(no|nope|don'?t|do not|cancel|wait|hold on|stop|not yet|change|remove|add|replace|instead|modify|update|nahi|nahin|mat|ruko|badlo|hatao)\b", re.I),
     re.compile(r"\?"),
 )
 

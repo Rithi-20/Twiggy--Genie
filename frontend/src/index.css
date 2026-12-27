@@ -223,6 +223,64 @@ body {
   gap: 10px;
 }
 
+.side-tabs-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.group-setup,
+.group-active {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.group-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.group-label input,
+.group-label select,
+.share-box input {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+}
+
+.share-box {
+  display: flex;
+  gap: 6px;
+}
+
+.share-box input {
+  flex: 1;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.group-join-grid {
+  max-width: 1080px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .group-join-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .dashboard-grid {
   flex: 1;
   max-width: 1320px;
@@ -516,11 +574,32 @@ body {
   font-size: 0.84em;
 }
 
+.msg-author-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
 .msg-author {
   font-size: 0.72rem;
   font-weight: 700;
   opacity: 0.75;
-  margin-bottom: 3px;
+}
+
+.btn-speak-msg {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.8rem;
+  padding: 0 2px;
+  opacity: 0.6;
+  line-height: 1;
+}
+
+.btn-speak-msg:hover {
+  opacity: 1;
 }
 
 .thinking-row {
@@ -542,6 +621,79 @@ body {
 @keyframes pulse {
   0%, 100% { opacity: 0.35; transform: scale(0.9); }
   50% { opacity: 1; transform: scale(1.1); }
+}
+
+.header-left-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ambient-pill {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+}
+
+.btn-icon {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.btn-icon.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.composer-input-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+}
+
+.composer-input-wrap textarea {
+  width: 100%;
+  padding-right: 46px;
+}
+
+.btn-mic-inside {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  border: none;
+  background: transparent;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 1.05rem;
+  color: var(--muted);
+}
+
+.btn-mic-inside:hover:not(:disabled) {
+  background: var(--bg);
+}
+
+.btn-mic-inside.listening {
+  background: var(--danger-soft);
+  color: var(--danger);
+  animation: pulse 1s infinite ease-in-out;
+}
+
+.btn-mic-inside:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .chat-composer {
@@ -749,7 +901,65 @@ body {
 }
 
 @media (max-width: 900px) {
-  .dashboard-grid {
+  .side-tabs-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.group-setup,
+.group-active {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.group-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.group-label input,
+.group-label select,
+.share-box input {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+}
+
+.share-box {
+  display: flex;
+  gap: 6px;
+}
+
+.share-box input {
+  flex: 1;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.group-join-grid {
+  max-width: 1080px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .group-join-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dashboard-grid {
     grid-template-columns: 1fr;
   }
   .chat-panel {
