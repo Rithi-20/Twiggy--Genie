@@ -1,110 +1,106 @@
 # Architecture — Twiggy Genie
 
-## System & Deployment
+---
 
-```mermaid
-flowchart LR
-    subgraph Clients["Clients"]
-        UI["React + Vite Web App<br/>twiggy-genie-indol-eight-56.vercel.app"]
-        Ext["Claude Desktop · Cursor · MCP Inspector"]
-    end
+## Phase 1 — Twiggy Commerce Backend
 
-    subgraph Backend["FastAPI Backend · twiggy-genie-92jb.onrender.com"]
-        REST["REST API<br/>/api/auth · /restaurants · /cart · /orders"]
-        SSE["Genie SSE API<br/>/api/genie/chat"]
-        Graph["LangGraph Agent<br/>StateGraph + MemorySaver"]
-        Gate["Confirmation Gate<br/>(Python)"]
-        MCPC["MCP Client Adapter<br/>(Streamable HTTP + JWT)"]
-        MCP["MCP Server · /mcp<br/>(8 typed tools)"]
-        SVC["Commerce Services<br/>Guardrails · ETA · Simulator"]
-        Cache["60s Catalog Cache"]
-    end
-
-    LLM["Tool-Calling LLM<br/>Groq · Gemini · Hugging Face"]
-    DB[("Supabase PostgreSQL<br/>120 restaurants · 3,000 dishes")]
-
-    UI -->|"REST + Bearer JWT"| REST
-    UI -->|"SSE + Bearer JWT"| SSE
-    SSE --> Graph
-    Graph --> LLM
-    Graph --> Gate
-    Gate --> MCPC
-    MCPC -->|"Streamable HTTP + JWT"| MCP
-    Ext -->|"Streamable HTTP + JWT"| MCP
-    REST --> SVC
-    MCP --> SVC
-    SVC --> Cache
-    SVC --> DB
-```
-
-## LangGraph Agent Loop
+*FastAPI · SQLAlchemy 2.x · Supabase PostgreSQL · Deployed on Render (`twiggy-genie-92jb.onrender.com`)*
 
 ```mermaid
 flowchart TD
-    S(["START"]) --> A["agent_node<br/>(LLM + Compact Tool Outputs)"]
-    A -->|"tool_calls & iterations < 6"| T["tools_node<br/>(Confirmation Gate → MCP Client)"]
-    T --> A
-    A -->|"final reply or max iterations"| E(["END"])
+    Client["Swagger UI · REST Clients · React App · Friend Share Link"] --> API["FastAPI REST API<br/>/api/auth · /api/eval/token · /api/restaurants<br/>/api/cart · /api/orders · /api/groups"]
+    API --> Auth["JWT Auth Dependency<br/>Argon2id + PyJWT"]
+    Auth --> Valid["Pydantic v2 Validation"]
+
+    Valid --> Svc["Commerce Service Layer"]
+    Svc --> RS["restaurant_service<br/>(60s Catalog Cache + Filters)"]
+    Svc --> ETA["eta_service<br/>(Haversine + prep_minutes)"]
+    Svc --> CS["cart_service<br/>(1-Restaurant Rule + version++)"]
+    Svc --> OS["order_service<br/>(Preview · Confirmation · Snapshot<br/>G2 Past-Order Preference Memory)"]
+    Svc --> GS["group_order_service<br/>(Shared Code · Friend Items<br/>Atomic Host Checkout)"]
+
+    RS --> G["Shared Guardrails (Python)<br/>Diet · Jain · Allergens · Closed<br/>Ownership · Confirmation · >₹2,000"]
+    CS --> G
+    OS --> G
+    GS --> G
+
+    OS --> Sim["Dynamic Order Simulator<br/>PLACED → ACCEPTED → PREPARING →<br/>OUT_FOR_DELIVERY → DELIVERED"]
+    Sim --> Stream["G3 Live SSE Stream<br/>GET /api/orders/{id}/stream"]
+
+    G --> ORM["SQLAlchemy 2.x ORM"]
+    ORM --> DB[("Supabase PostgreSQL<br/>users · restaurants · dishes · carts<br/>cart_items · order_confirmations · orders<br/>group_orders · group_order_items")]
+    Seed["dataset/*.json (120 · 3,000)"] -->|"scripts/seed.py (batched UPSERT)"| DB
 ```
 
-## Order Confirmation & Guardrail Flow
+---
+
+## Phase 2 — Twiggy Remote MCP Server
+
+*Official Python MCP SDK 2.x · Streamable HTTP · `/mcp` (`https://twiggy-genie-92jb.onrender.com/mcp`)*
 
 ```mermaid
-sequenceDiagram
-    participant U as User
-    participant G as Genie + Gate
-    participant M as /mcp Server
-    participant DB as Supabase PostgreSQL
+flowchart TD
+    Clients["Claude Desktop · Cursor · MCP Inspector · Genie Agent"] -->|"Streamable HTTP + Bearer JWT"| Path["MCPPathDispatchMiddleware<br/>(/mcp and /mcp/ → /mcp, no 307)"]
+    Path --> AuthMW["MCPBearerAuthMiddleware<br/>(Raw ASGI · verifies JWT · 401 on invalid)"]
+    AuthMW --> Ctx["contextvars: current_user_id<br/>(per-request isolation)"]
+    Ctx --> Server["MCPServer: 'Twiggy MCP'<br/>(Mcp-Session-Id · DNS Rebinding Protection)"]
 
-    U->>G: "Add Kadai Paneer"
-    G->>M: add_to_cart(dish_id)
-    M->>DB: Validate open, diet, Jain, allergens
-    DB-->>M: Saved (cart.version++)
-    M-->>G: Cart updated
+    Server --> T1["search_restaurants"]
+    Server --> T2["get_menu"]
+    Server --> T3["add_to_cart"]
+    Server --> T4["view_cart"]
+    Server --> T5["preview_order"]
+    Server --> T6["place_order"]
+    Server --> T7["track_order"]
+    Server --> T8["cancel_order"]
 
-    U->>G: "Preview order"
-    G->>M: preview_order()
-    M->>DB: Save OrderConfirmation (cnf_..., 5-min TTL, SHA-256)
-    M-->>G: Preview + total + address + >₹2,000 flag
-    G-->>U: Show summary & ask confirmation
-
-    Note over G: Vague, negative, or same-turn replies blocked in Python
-
-    U->>G: "Yes, place the order"
-    G->>M: place_order(trusted confirmation_id)
-    M->>DB: FOR UPDATE + verify expiry/version/fingerprint/high-value ack
-    M->>DB: Atomic UPDATE is_used=true (rowcount=1) + create Order
-    M-->>G: Order placed (order_id)
+    T1 & T2 & T3 & T4 & T5 & T6 & T7 & T8 --> Bridge["anyio.to_thread.run_sync<br/>(fresh SessionLocal per tool call)"]
+    Bridge --> P1["Existing Phase 1 Commerce Services<br/>& Deterministic Guardrails"]
+    P1 --> DB[("Supabase PostgreSQL")]
 ```
 
-## Database Schema
+---
+
+## Phase 3 — Genie AI Agent & React Web App
+
+*LangGraph · React 18 + Vite · Vercel (`twiggy-genie-indol-eight-56.vercel.app`)*
 
 ```mermaid
-erDiagram
-    USERS ||--o| CARTS : owns
-    USERS ||--o{ ORDER_CONFIRMATIONS : creates
-    USERS ||--o{ ORDERS : places
-    RESTAURANTS ||--o{ DISHES : serves
-    RESTAURANTS ||--o{ CARTS : active_in
-    RESTAURANTS ||--o{ ORDERS : fulfills
-    CARTS ||--o{ CART_ITEMS : contains
-    DISHES ||--o{ CART_ITEMS : referenced_by
-    CARTS ||--o{ ORDER_CONFIRMATIONS : snapshots
-    ORDER_CONFIRMATIONS ||--o| ORDERS : authorizes
-```
+flowchart TD
+    subgraph UI["React + Vite Web App (Vercel)"]
+        AuthUI["Login / Sign Up<br/>(optional Delivery Address)"]
+        Chat["Chat Panel<br/>Markdown Tables · Hinglish · Voice In/Out<br/>(Web Speech API · Auto-Speak on Mic)"]
+        Pill["Live Context Pill<br/>IST Meal Slot + Weather"]
+        Tabs["Right Sidebar Tabs<br/>Cart · Tracking · Tools · Group"]
+        GroupPage["Public Group Join Page<br/>/?group=CODE (no login)"]
+        Store["Per-User localStorage<br/>(chat & trace history)"]
+    end
 
-## Order Lifecycle Simulator
+    subgraph Genie["Genie Orchestration (Render)"]
+        Router["POST /api/genie/chat (SSE)<br/>GET /api/genie/context<br/>Per-Conversation Lock"]
+        CtxSvc["Ambient Context Service<br/>IST Time + Open-Meteo (free, 15m cache)<br/>+ G2 Past-Order Memory"]
+        Graph["LangGraph StateGraph<br/>START → agent → tools → agent → END<br/>(MemorySaver · max 6 iterations)"]
+        Lang["Hinglish Detector<br/>& Clean-Reply Prompt (no raw IDs)"]
+        Gate["Deterministic Confirmation Gate<br/>(English + Hinglish · >₹2,000 ack<br/>server-trusted confirmation_id)"]
+        MCPC["TwiggyMCPClientAdapter<br/>(per-turn Streamable HTTP + JWT)"]
+    end
 
-```mermaid
-stateDiagram-v2
-    [*] --> PLACED : 0–10% of ETA
-    PLACED --> ACCEPTED : 10–20% of ETA
-    ACCEPTED --> PREPARING : 20–65% of ETA
-    PREPARING --> OUT_FOR_DELIVERY : 65–100% of ETA
-    OUT_FOR_DELIVERY --> DELIVERED : ≥100% of ETA
-    PLACED --> CANCELLED
-    ACCEPTED --> CANCELLED
-    PREPARING --> CANCELLED
-    DELIVERED --> [*]
-    CANCELLED --> [*]
+    LLM["Tool-Calling LLM<br/>Groq · Gemini · Hugging Face"]
+    Weather["Open-Meteo API<br/>(Free, No Key)"]
+    MCP["Phase 2 Remote MCP Server<br/>/mcp (8 tools)"]
+    REST["Phase 1 REST & SSE API<br/>/api/cart · /api/orders/{id}/stream · /api/groups"]
+    Eval["Evaluation Runner (M6)<br/>scripts/evaluate_genie.py → 25/25 Passed"]
+
+    AuthUI & GroupPage & Tabs --> REST
+    Chat <--> Store
+    Chat -->|"POST SSE + JWT"| Router
+    Pill --> Router
+    Router --> CtxSvc
+    CtxSvc --> Weather
+    CtxSvc --> Graph
+    Graph --> Lang --> LLM
+    Graph --> Gate --> MCPC --> MCP
+    REST -->|"G3 Live Status Pills"| Chat
+    Router -->|"asyncio.Queue SSE:<br/>status · tool_start · tool_result<br/>cart_update · order_update · token · done"| Chat
+    Eval -->|"POST /api/eval/token + /api/genie/chat"| Router
 ```
